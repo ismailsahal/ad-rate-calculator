@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ad Break-Even Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f4;
+      --surface: #ffffff;
+      --border: #e2e0de;
+      --text: #1c1917;
+      --muted: #78716c;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --accent-mid: #bfdbfe;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --purple-mid: #ddd6fe;
+      --red: #dc2626;
+      --red-light: #fef2f2;
+      --radius: 12px;
+      --shadow-md: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      gap: 0;
+    }
+
+    .page-header {
+      width: 100%;
+      max-width: 780px;
+      margin-bottom: 1.75rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    .page-header p {
+      margin-top: .35rem;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    /* ── Step connector ── */
+    .step-connector {
+      width: 2px;
+      height: 28px;
+      background: linear-gradient(to bottom, var(--border), var(--accent-mid));
+      border-radius: 1px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .step-connector::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--accent-mid);
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: .75rem;
+    }
+
+    .card-header h2 { font-size: .95rem; font-weight: 700; }
+
+    .badge {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: .2rem .55rem;
+      border-radius: 20px;
+    }
+    .badge-purple { background: var(--purple-mid); color: var(--purple); }
+    .badge-blue   { background: var(--accent-mid); color: var(--accent); }
+    .badge-green  { background: #bbf7d0; color: var(--green); }
+
+    .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 1rem 1.5rem .5rem;
+    }
+
+    /* ── Input grid ── */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+
+    .input-cell {
+      background: var(--surface);
+      padding: .875rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+    }
+    .input-cell.full { grid-column: 1 / -1; }
+
+    .input-cell label {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: .3rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: .45rem .65rem;
+      background: var(--bg);
+      transition: border-color .15s, background .15s;
+    }
+    .input-wrap:focus-within { border-color: var(--accent); background: var(--surface); }
+
+    .input-wrap .symbol {
+      font-size: .9rem;
+      color: var(--muted);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .input-wrap input {
+      border: none;
+      background: transparent;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      min-width: 0;
+    }
+    .input-wrap input::placeholder { color: var(--border); font-weight: 400; }
+
+    /* ── Breakdown ── */
+    .breakdown {
+      padding: .25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: .5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row.base .row-label { font-weight: 700; color: var(--text); }
+
+    .row-label { flex: 1; font-size: .875rem; color: var(--muted); min-width: 0; }
+    .row-amount { font-size: .95rem; font-weight: 700; text-align: right; flex-shrink: 0; }
+    .row-amount.negative { color: var(--red); }
+
+    .remove-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--border); font-size: .8rem;
+      padding: .1rem .2rem; border-radius: 4px;
+      flex-shrink: 0; line-height: 1;
+      transition: color .15s;
+    }
+    .remove-btn:hover { color: var(--red); }
+
+    /* ── Net result bar ── */
+    .net-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .875rem 1.5rem;
+      background: var(--purple-light);
+      border-top: 1px solid var(--purple-mid);
+    }
+
+    .net-bar-label {
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--purple);
+    }
+
+    .net-bar-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: var(--purple);
+    }
+    .net-bar-value.empty { color: var(--purple-mid); font-size: 1rem; font-weight: 500; }
+
+    /* ── Waiver toggle ── */
+    .waiver-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: .5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .waiver-amount {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--red);
+      opacity: 0;
+      transition: opacity .2s;
+      flex-shrink: 0;
+    }
+    .waiver-amount.active { opacity: 1; }
+
+    .toggle-btn {
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: .25rem .7rem;
+      font: inherit;
+      font-size: .78rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--muted);
+      transition: all .15s;
+      flex-shrink: 0;
+    }
+    .toggle-btn.active { background: var(--red-light); border-color: var(--red); color: var(--red); }
+    .toggle-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+    /* ── Add discount form ── */
+    .add-discount-row {
+      display: flex;
+      gap: .5rem;
+      align-items: center;
+      padding: .75rem 1.5rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .add-discount-row input {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: .4rem .65rem;
+      font: inherit;
+      font-size: .875rem;
+      background: var(--surface);
+      outline: none;
+      transition: border-color .15s;
+      color: var(--text);
+    }
+    .add-discount-row input:focus { border-color: var(--accent); }
+    .add-discount-row input.name-input { flex: 1; min-width: 0; }
+    .add-discount-row input.amount-input { width: 88px; }
+    .add-discount-row .symbol { color: var(--muted); font-size: .9rem; flex-shrink: 0; }
+
+    .add-btn {
+      border: none; border-radius: 8px;
+      padding: .4rem .85rem;
+      font: inherit; font-size: .875rem; font-weight: 600;
+      background: var(--accent); color: #fff;
+      cursor: pointer; flex-shrink: 0;
+      transition: background .15s;
+    }
+    .add-btn:hover { background: #1d4ed8; }
+
+    /* ── Payment plan grid ── */
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+
+    .plan-card {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      transition: background .15s;
+    }
+
+    .plan-card.selected {
+      background: var(--accent-light);
+    }
+
+    .plan-card-header {
+      padding: 1rem 1.25rem .65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+    }
+
+    .plan-title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -.01em;
+      white-space: nowrap;
+    }
+
+    .plan-card.selected .plan-title { color: var(--accent); }
+
+    .plan-select-btn {
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: .18rem .55rem;
+      font: inherit;
+      font-size: .68rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--muted);
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .plan-card.selected .plan-select-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .plan-select-btn:hover:not(.selected) { border-color: var(--accent); color: var(--accent); }
+
+    .plan-discount-wrap {
+      padding: .25rem 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+    }
+
+    .plan-discount-label {
+      font-size: .7rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+
+    .plan-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: .25rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: .45rem .65rem;
+      background: var(--bg);
+      transition: border-color .15s;
+    }
+    .plan-input-wrap:focus-within { border-color: var(--accent); background: var(--surface); }
+    .plan-card.selected .plan-input-wrap { background: var(--surface); }
+
+    .plan-input-wrap .symbol { font-size: .875rem; color: var(--muted); font-weight: 500; flex-shrink: 0; }
+
+    .plan-input-wrap input {
+      border: none; background: transparent;
+      font: inherit; font-size: 1rem; font-weight: 600;
+      color: var(--text); width: 100%; outline: none; min-width: 0;
+    }
+    .plan-input-wrap input::placeholder { color: var(--border); font-weight: 400; }
+
+    .plan-amounts {
+      border-top: 1px solid var(--border);
+      padding: 1rem 1.25rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+    }
+
+    .plan-per-pay {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      color: var(--text);
+      line-height: 1;
+    }
+    .plan-card.selected .plan-per-pay { color: var(--accent); }
+    .plan-per-pay.empty { color: var(--border); font-size: 1rem; font-weight: 500; }
+
+    .plan-per-pay-sub {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: .15rem;
+    }
+
+    .plan-net-yearly {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: .75rem;
+      padding-top: .65rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .plan-net-label {
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+
+    .plan-net-value {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .plan-card.selected .plan-net-value { color: var(--accent); }
+    .plan-net-value.empty { color: var(--border); font-weight: 500; }
+
+    /* ── Break-even results ── */
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+
+    .result-cell {
+      background: var(--surface);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+    }
+
+    .result-cell.blue  { background: var(--accent-light); }
+    .result-cell.green { background: var(--green-light); }
+
+    .result-label {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .result-cell.blue  .result-label { color: var(--accent); }
+    .result-cell.green .result-label { color: var(--green); }
+
+    .result-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+    .result-cell.blue  .result-value { color: var(--accent); }
+    .result-cell.green .result-value { color: var(--green); }
+    .result-value.empty { color: var(--border); font-weight: 500; font-size: 1.5rem; }
+
+    .result-hint { font-size: .78rem; color: var(--muted); margin-top: .1rem; }
+
+    /* ── Warning ── */
+    .warning-banner {
+      width: 100%;
+      max-width: 780px;
+      margin-top: .75rem;
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: .65rem 1rem;
+      font-size: .82rem;
+      color: #92400e;
+      display: none;
+    }
+    .warning-banner.show { display: block; }
+
+    @media (max-width: 520px) {
+      .plan-grid { grid-template-columns: repeat(2, 1fr); }
+      .input-grid, .results { grid-template-columns: 1fr; }
+      .add-discount-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <h1>Ad Break-Even Calculator</h1>
+    <p>Build a yearly ad rate, pick a payment plan, and find your break-even customer count.</p>
+  </div>
+
+  <!-- ══ Step 1: Ad Rate ══════════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Ad Rate</h2>
+      <span class="badge badge-purple">Step 1</span>
+    </div>
+
+    <div class="section-label">Yearly Rate</div>
+
+    <div class="input-grid">
+      <div class="input-cell full">
+        <label for="yearly-rate">Yearly Ad Rate</label>
+        <div class="input-wrap">
+          <span class="symbol">$</span>
+          <input id="yearly-rate" type="number" min="0" step="100" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Discounts</div>
+
+    <div class="breakdown" id="breakdown">
+      <div class="breakdown-row base">
+        <span class="row-label">Yearly Ad Rate</span>
+        <span class="row-amount" id="base-display">—</span>
+        <span style="width:18px;flex-shrink:0;"></span>
+      </div>
+
+      <div class="waiver-row">
+        <span class="row-label">Ad Design Cost Waiver</span>
+        <span class="waiver-amount" id="waiver-amount">−$250.00</span>
+        <button class="toggle-btn" id="waiver-toggle" onclick="toggleWaiver()">Waive $250</button>
+      </div>
+
+      <div id="discount-rows"></div>
+    </div>
+
+    <div class="add-discount-row">
+      <input class="name-input" type="text" id="discount-name" placeholder="Discount label" />
+      <span class="symbol">$</span>
+      <input class="amount-input" type="number" id="discount-amount" min="0" step="1" placeholder="0" inputmode="decimal" />
+      <button class="add-btn" onclick="addDiscount()">+ Add</button>
+    </div>
+
+    <div class="net-bar">
+      <div class="net-bar-label">Net Yearly Total</div>
+      <div class="net-bar-value empty" id="net-display">—</div>
+    </div>
+  </div>
+
+  <div class="step-connector" style="margin: 10px auto;"></div>
+
+  <!-- ══ Step 2: Payment Plans ════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Payment Plans</h2>
+      <span class="badge badge-blue">Step 2</span>
+    </div>
+
+    <div class="plan-grid" id="plan-grid">
+      <!-- rendered by JS -->
+    </div>
+  </div>
+
+  <div class="step-connector" style="margin: 10px auto;"></div>
+
+  <!-- ══ Step 3: Break-Even ═══════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Break-Even Calculator</h2>
+      <span class="badge badge-green">Step 3</span>
+    </div>
+
+    <div class="section-label">Inputs</div>
+
+    <div class="input-grid">
+      <div class="input-cell">
+        <label for="ticket-price">Average Ticket Price</label>
+        <div class="input-wrap">
+          <span class="symbol">$</span>
+          <input id="ticket-price" type="number" min="0" step="1" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="input-cell">
+        <label for="variable-cost">Variable Cost</label>
+        <div class="input-wrap">
+          <span class="symbol">$</span>
+          <input id="variable-cost" type="number" min="0" step="1" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="input-cell">
+        <label for="coupon">Coupon Discount</label>
+        <div class="input-wrap">
+          <span class="symbol">$</span>
+          <input id="coupon" type="number" min="0" step="1" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="input-cell">
+        <label for="ad-rate">Ad Rate / Month</label>
+        <div class="input-wrap">
+          <span class="symbol">$</span>
+          <input id="ad-rate" type="number" min="0" step="10" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label" style="padding-top: 1.25rem;">Results</div>
+
+    <div class="results">
+      <div class="result-cell blue">
+        <div class="result-label">Avg Profit per Ticket</div>
+        <div class="result-value empty" id="out-profit">—</div>
+        <div class="result-hint">Ticket Price − Variable Cost − Coupon</div>
+      </div>
+      <div class="result-cell green">
+        <div class="result-label">Break-Even # of Customers</div>
+        <div class="result-value empty" id="out-breakeven">—</div>
+        <div class="result-hint">Ad Rate ÷ Avg Profit per Ticket</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning-banner" id="warning"></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let waiverActive = false;
+  const WAIVER = 250;
+  let discounts = [];
+  let selectedPlan = null; // null = none selected, plan id otherwise
+  let netYearly = null;    // yearly after step-1 discounts
+
+  const PLANS = [
+    { id: 'p1',  label: '1-Pay',  n: 1  },
+    { id: 'p3',  label: '3-Pay',  n: 3  },
+    { id: 'p6',  label: '6-Pay',  n: 6  },
+    { id: 'p12', label: '12-Pay', n: 12 },
+  ];
+
+  // extra per-plan discounts (customizable)
+  const planDiscounts = { p1: 0, p3: 0, p6: 0, p12: 0 };
+
+  function uid() { return Math.random().toString(36).slice(2, 8); }
+
+  function numVal(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? null : v;
+  }
+
+  function fmt(n, dec = 2) {
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Waiver ─────────────────────────────────────────────────────────────────
+  function toggleWaiver() {
+    waiverActive = !waiverActive;
+    const btn = document.getElementById('waiver-toggle');
+    const amt = document.getElementById('waiver-amount');
+    btn.classList.toggle('active', waiverActive);
+    amt.classList.toggle('active', waiverActive);
+    btn.textContent = waiverActive ? 'Remove Waiver' : 'Waive $250';
+    recalcAll();
+  }
+
+  // ── Custom discounts ───────────────────────────────────────────────────────
+  function addDiscount() {
+    const nameEl   = document.getElementById('discount-name');
+    const amountEl = document.getElementById('discount-amount');
+    const label    = nameEl.value.trim();
+    const amount   = parseFloat(amountEl.value);
+    if (!label || isNaN(amount) || amount <= 0) return;
+    discounts.push({ id: uid(), label, amount });
+    nameEl.value   = '';
+    amountEl.value = '';
+    nameEl.focus();
+    renderDiscounts();
+    recalcAll();
+  }
+
+  function removeDiscount(id) {
+    discounts = discounts.filter(d => d.id !== id);
+    renderDiscounts();
+    recalcAll();
+  }
+
+  function renderDiscounts() {
+    const container = document.getElementById('discount-rows');
+    container.innerHTML = '';
+    discounts.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'breakdown-row';
+      row.innerHTML = `
+        <span class="row-label">${esc(d.label)}</span>
+        <span class="row-amount negative">−${fmt(d.amount)}</span>
+        <button class="remove-btn" onclick="removeDiscount('${d.id}')" title="Remove">✕</button>`;
+      container.appendChild(row);
+    });
+  }
+
+  // ── Plan cards — built once, updated in place ──────────────────────────────
+  function buildPlans() {
+    const grid = document.getElementById('plan-grid');
+    grid.innerHTML = '';
+
+    PLANS.forEach(plan => {
+      const card = document.createElement('div');
+      card.className = 'plan-card';
+      card.id = `plan-card-${plan.id}`;
+
+      card.innerHTML = `
+        <div class="plan-card-header">
+          <span class="plan-title">${plan.label}</span>
+          <button class="plan-select-btn" id="plan-btn-${plan.id}" onclick="selectPlan('${plan.id}')">Select</button>
+        </div>
+        <div class="plan-discount-wrap">
+          <div class="plan-discount-label">Discount</div>
+          <div class="plan-input-wrap">
+            <span class="symbol">$</span>
+            <input
+              type="number" min="0" step="1" placeholder="0"
+              inputmode="decimal"
+              id="plan-disc-${plan.id}"
+              oninput="onPlanDiscount('${plan.id}', this.value)"
+            />
+          </div>
+        </div>
+        <div class="plan-amounts">
+          <div class="plan-per-pay empty" id="plan-perpay-${plan.id}">—</div>
+          <div class="plan-per-pay-sub">
+            ${plan.n === 1 ? 'paid once' : `per payment × ${plan.n}`}
+          </div>
+          <div class="plan-net-yearly" id="plan-net-${plan.id}">
+            <span class="plan-net-label">Net Yearly</span>
+            <span class="plan-net-value empty" id="plan-net-val-${plan.id}">—</span>
+          </div>
+        </div>`;
+
+      grid.appendChild(card);
+    });
+  }
+
+  function updatePlanDisplays() {
+    PLANS.forEach(plan => {
+      const card     = document.getElementById(`plan-card-${plan.id}`);
+      const btn      = document.getElementById(`plan-btn-${plan.id}`);
+      const perPayEl = document.getElementById(`plan-perpay-${plan.id}`);
+      if (!card) return;
+
+      const isSelected = selectedPlan === plan.id;
+      card.classList.toggle('selected', isSelected);
+      btn.textContent = isSelected ? 'Selected' : 'Select';
+
+      const disc      = planDiscounts[plan.id] || 0;
+      const netValEl  = document.getElementById(`plan-net-val-${plan.id}`);
+
+      if (netYearly !== null) {
+        const planNet = netYearly - disc;
+        perPayEl.textContent = fmt(planNet / plan.n);
+        perPayEl.classList.remove('empty');
+        netValEl.textContent = fmt(planNet);
+        netValEl.classList.remove('empty');
+      } else {
+        perPayEl.textContent = '—';
+        perPayEl.classList.add('empty');
+        netValEl.textContent = '—';
+        netValEl.classList.add('empty');
+      }
+    });
+  }
+
+  function selectPlan(id) {
+    selectedPlan = selectedPlan === id ? null : id;
+    updatePlanDisplays();
+    pushMonthlyToBreakEven();
+  }
+
+  function onPlanDiscount(planId, value) {
+    const v = parseFloat(value);
+    planDiscounts[planId] = isNaN(v) ? 0 : v;
+    updatePlanDisplays();
+    pushMonthlyToBreakEven();
+  }
+
+  // ── Ad Rate step-1 recalc ──────────────────────────────────────────────────
+  document.getElementById('yearly-rate').addEventListener('input', recalcAll);
+
+  function recalcAll() {
+    const yearly = numVal('yearly-rate');
+
+    const baseDisplay = document.getElementById('base-display');
+    const netDisplay  = document.getElementById('net-display');
+
+    if (yearly === null) {
+      baseDisplay.textContent = '—';
+      netDisplay.textContent  = '—';
+      netDisplay.classList.add('empty');
+      netYearly = null;
+    } else {
+      const totalDisc = (waiverActive ? WAIVER : 0)
+        + discounts.reduce((s, d) => s + d.amount, 0);
+      netYearly = yearly - totalDisc;
+
+      baseDisplay.textContent = fmt(yearly);
+      netDisplay.textContent  = fmt(netYearly);
+      netDisplay.classList.remove('empty');
+    }
+
+    updatePlanDisplays();
+    pushMonthlyToBreakEven();
+  }
+
+  function pushMonthlyToBreakEven() {
+    const input = document.getElementById('ad-rate');
+    if (selectedPlan !== null && netYearly !== null) {
+      const plan = PLANS.find(p => p.id === selectedPlan);
+      const disc = planDiscounts[selectedPlan] || 0;
+      const monthly = (netYearly - disc) / 12;
+      input.value = monthly.toFixed(2);
+    } else if (netYearly !== null && selectedPlan === null) {
+      // no plan chosen yet — populate from base net yearly
+      input.value = (netYearly / 12).toFixed(2);
+    } else if (netYearly === null) {
+      input.value = '';
+    }
+    calculateBreakEven();
+  }
+
+  // ── Break-even ─────────────────────────────────────────────────────────────
+  ['ticket-price', 'variable-cost', 'coupon', 'ad-rate'].forEach(id =>
+    document.getElementById(id).addEventListener('input', calculateBreakEven)
+  );
+
+  function calculateBreakEven() {
+    const ticketPrice  = numVal('ticket-price');
+    const variableCost = numVal('variable-cost');
+    const coupon       = numVal('coupon');
+    const adRate       = numVal('ad-rate');
+
+    const profitEl    = document.getElementById('out-profit');
+    const breakevenEl = document.getElementById('out-breakeven');
+    const warning     = document.getElementById('warning');
+
+    warning.classList.remove('show');
+
+    let profit = null;
+    if (ticketPrice !== null && variableCost !== null && coupon !== null) {
+      profit = ticketPrice - variableCost - coupon;
+    }
+
+    if (profit !== null) {
+      profitEl.textContent = fmt(profit);
+      profitEl.classList.remove('empty');
+    } else {
+      profitEl.textContent = '—';
+      profitEl.classList.add('empty');
+    }
+
+    if (profit !== null && adRate !== null) {
+      if (profit <= 0) {
+        breakevenEl.textContent = '—';
+        breakevenEl.classList.add('empty');
+        warning.textContent = profit === 0
+          ? 'Avg profit per ticket is $0 — break-even cannot be calculated.'
+          : `Avg profit per ticket is negative (${fmt(profit)}). Each customer adds a loss.`;
+        warning.classList.add('show');
+      } else {
+        breakevenEl.textContent = Math.ceil(adRate / profit).toLocaleString('en-US');
+        breakevenEl.classList.remove('empty');
+      }
+    } else {
+      breakevenEl.textContent = '—';
+      breakevenEl.classList.add('empty');
+    }
+  }
+
+  // ── Enter key shortcut on discount form ───────────────────────────────────
+  ['discount-name','discount-amount'].forEach(id =>
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') addDiscount();
+    })
+  );
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  buildPlans();
+</script>
+</body>
+</html>

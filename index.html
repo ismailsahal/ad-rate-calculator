@@ -336,14 +336,22 @@
 
     /* ── Payment plan grid ── */
     .plan-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
+      overflow-x: scroll;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) #f0efee;
       gap: 1px;
       background: var(--border);
       border-top: 1px solid var(--border);
     }
+    .plan-grid::-webkit-scrollbar { height: 6px; }
+    .plan-grid::-webkit-scrollbar-track { background: #f0efee; border-radius: 3px; }
+    .plan-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .plan-grid::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
     .plan-card {
+      flex: 0 0 calc(100% / 3);
+      min-width: 0;
       background: var(--surface);
       display: flex;
       flex-direction: column;
